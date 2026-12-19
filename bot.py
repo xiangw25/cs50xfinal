@@ -26,7 +26,7 @@ logging.basicConfig(
 
 t_latitude = 0.0
 t_longitude = 0.0
-habit_count = habit_name = habit_hour = habit_minute = habit_second = habit_total_time = weather_remind = weather_hour = weather_minute = weather_second = weather_total_time = weather_hour = remind_count = reminder_total_time = remind_hour = remind_minute = remind_second = manage_count = regular_reminder_count = habit_count = edit_habit_count = weather_reminder_count = 0
+habit_count = habit_name = habit_hour = location_count = location_text = location_hand = habit_minute = habit_second = habit_total_time = weather_remind = weather_hour = weather_minute = weather_second = weather_total_time = weather_hour = remind_count = reminder_total_time = remind_hour = remind_minute = remind_second = manage_count = regular_reminder_count = habit_count = edit_habit_count = weather_reminder_count = 0
 reminder_name = habit_name = None
 SGT = dt.timezone(dt.timedelta(hours=8), "SGT")
 
@@ -39,7 +39,7 @@ def calculate_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
     
-    a = (math.sin(dlat / 2) ** 2 + 
+    a = (math.sin(dlat / 2) ** 2 +  
          math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * 
          math.sin(dlon / 2) ** 2)
     
@@ -48,42 +48,50 @@ def calculate_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     reply_keyboard = [
-    [InlineKeyboardButton("Weather Assistant 🌤️", callback_data="weather_assistant", style="danger"), InlineKeyboardButton("Track Subscriptions 📄", callback_data="track_subscriptions", style="primary")],
+    [InlineKeyboardButton("Weather Assistant 🌤️", callback_data="weather_assistant", style="danger"), InlineKeyboardButton("Set Reminders ⏰", callback_data="set_reminders", style="primary")],
     [InlineKeyboardButton("Set Location 📍", callback_data="set_location", style="danger"), InlineKeyboardButton("Track Habits 📅", callback_data="track_habits", style="primary")],
-    [InlineKeyboardButton("Set Reminders ⏰", callback_data="set_reminders", style="danger"), InlineKeyboardButton("Manage Reminders and Habits ⚙️", callback_data="manage_reminders_and_habits", style="primary")],
-    [InlineKeyboardButton("Done ✅", callback_data="done", style="success")],
+    [InlineKeyboardButton("Manage Reminders and Habits ⚙️", callback_data="manage_reminders_and_habits", style="danger"), InlineKeyboardButton("Done ✅", callback_data="done", style="primary")],
     ]
     reply_markup = InlineKeyboardMarkup(reply_keyboard)
 
     await update.message.reply_text("Select a button to get started", reply_markup=reply_markup)
 
-async def track_expenses(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    await query.answer(text="Please share your location.", show_alert=False)
-    await context.bot.send_message(chat_id=update.effective_chat.id, text="This is the track expenses command. You can track your expenses here.")
+async def return_to_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    reply_keyboard = [
+    [InlineKeyboardButton("Weather Assistant 🌤️", callback_data="weather_assistant", style="danger"), InlineKeyboardButton("Set Reminders ⏰", callback_data="set_reminders", style="primary")],
+    [InlineKeyboardButton("Set Location 📍", callback_data="set_location", style="danger"), InlineKeyboardButton("Track Habits 📅", callback_data="track_habits", style="primary")],
+    [InlineKeyboardButton("Manage Reminders and Habits ⚙️", callback_data="manage_reminders_and_habits", style="danger"), InlineKeyboardButton("Done ✅", callback_data="done", style="primary")],
+    ]
+    reply_markup = InlineKeyboardMarkup(reply_keyboard)
 
-async def track_subscriptions(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await context.bot.send_message(chat_id=update.effective_chat.id, text="This is the track subscriptions command. You can track your subscriptions here.")
-
+    await update.callback_query.edit_message_text("Select a button to get started", reply_markup=reply_markup)
+    
 async def set_location(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    global location_count, location_hand, location_text
     query = update.callback_query
     await query.answer()
-    await context.bot.send_message(
+    await context.bot.send_video(
         chat_id=query.message.chat_id, 
-        text="Please share your location to get started. 📍",
-        video="https://imgur.com/gallery/20-nice-wholesome-things-to-brighten-day-vol-354-t4H22k9#oFsbnM3")
-      
+        video = "BAACAgUAAxkBAAIKlWseWKj6PI67kr-Mc-1z_cusm-JIAAJEJQACrz7xVOeigTUQDBV9PQQ",
+        caption="📍 Please share your location to get started.\n Tutorial can be found below.\n Input 'cancel' to cancel this process.",
+        )
+    location_count = 1
+    location_hand = 1
+    location_text = 1
+
 async def locationb(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    global t_latitude, t_longitude 
+    global t_latitude, t_longitude, location_count, location_text, location_hand
     user_location = update.message.location
-    t_latitude = user_location.latitude
-    t_longitude = user_location.longitude
-    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Received your coordinates: Latitude: {t_latitude}, Longitude: {t_longitude}.")
+    if location_count == 1:
+        t_latitude = user_location.latitude
+        t_longitude = user_location.longitude
+        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Received your coordinates: Latitude: {t_latitude}, Longitude: {t_longitude}.")
+        location_count = location_text = location_hand = 0
 
 async def weather_assistant(update: Update, context: ContextTypes.DEFAULT_TYPE):
     secondary_reply = [
     [InlineKeyboardButton("Live Weather Data", callback_data="live_weather_data", style="danger"), InlineKeyboardButton("2-Hour Forecast", callback_data="two_hour_forecast", style="primary")],
-    [InlineKeyboardButton("Set Rain Reminder", callback_data="set_rain_reminders", style="danger"), InlineKeyboardButton("Return", callback_data="start", style="success")],
+    [InlineKeyboardButton("Set Rain Reminder", callback_data="set_rain_reminders", style="danger"), InlineKeyboardButton("Return", callback_data="return_to_start", style="primary")],
     ]
     reply_markup = InlineKeyboardMarkup(secondary_reply)
 
@@ -192,7 +200,7 @@ async def two_hour_forecast(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
         two_hour_period = f"{two_hour_period_start} to {two_hour_period_end}"
         two_hour_region_weather_summary = (
-            f"🇸🇬 *Live Weather Forecast*\n\n"
+            f"🇸🇬 *2H-Weather Forecast*\n\n"
             f"📍 *Detected District:* {town_name}\n"
             f"📡 *Closest Area:* {target_name} ({min_distance:.2f} km away)\n"
             f"{status_icon} *Condition:* {status_desc}\n\n"
@@ -342,7 +350,7 @@ async def set_reminder_hours(update:Update, context:ContextTypes.DEFAULT_TYPE):
     remind_count = 1
 
 async def set_habit_hours(update:Update, context:ContextTypes.DEFAULT_TYPE):
-    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Input the number of hours for the Habit Reminder.(Intervals)\nFor example, type '3' for a reminder every 3 hours.\n\nType 'Cancel' to cancel.")
+    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Input the number of hours for the Habit Reminder.\nFor example, type '3' for a reminder every 3 hours.\n\nType 'Cancel' to cancel.")
     global habit_count
     habit_count = 1
 
@@ -357,7 +365,7 @@ async def set_reminder_minutes(update:Update, context:ContextTypes.DEFAULT_TYPE)
     remind_count = 2
 
 async def set_habit_minutes(update:Update, context:ContextTypes.DEFAULT_TYPE):
-    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Input the number of minutes (0-60) for the Habit Reminder(Intervals).\nFor example, type '3' for a reminder every 3 minutes.\n\nType 'Cancel' to cancel.")
+    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Input the number of minutes (0-60) for the Habit Reminder.\nFor example, type '3' for a reminder every 3 minutes.\n\nType 'Cancel' to cancel.")
     global habit_count
     habit_count = 2
     
@@ -377,15 +385,12 @@ async def set_habit_seconds(update:Update, context:ContextTypes.DEFAULT_TYPE):
     habit_count = 3
 
 async def handle_all_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
-  global weather_remind, remind_count
-  if weather_remind != 0:
-      await handle_rain_time(update, context)
-  elif remind_count != 0:
-      await handle_reminder_time(update, context)
-  elif manage_count !=0:
-      await handle_manage_reminders(update, context)
-  elif regular_reminder_count == 1:
+  global weather_remind, remind_count, location_text, location_hand, location_count
+  if regular_reminder_count == 1:
       await edit_regular_name(update, context)
+  elif location_text == 1:
+       location_count = location_hand = location_text = 0
+       await context.bot.send_message(chat_id = update.effective_chat.id, text = "Canceled.")
   elif regular_reminder_count == 2:
       await edit_regular_duration(update, context)
   elif regular_reminder_count == 3:
@@ -399,9 +404,23 @@ async def handle_all_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
   elif edit_habit_count == 1:
       await edit_habit_name(update, context)
   elif edit_habit_count == 2:
-      await edit_habit_duration(update, context)
+      await edit_intervals(update, context)
   elif edit_habit_count == 3:
       await delete_habits(update, context)
+  elif weather_remind != 0:
+      await handle_rain_time(update, context)
+  elif remind_count != 0:
+      await handle_reminder_time(update, context)
+  elif manage_count !=0:
+      await handle_manage_reminders(update, context)
+  elif habit_count !=0:
+      await handle_habit_time(update, context)
+
+async def location_handler (update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if location_hand == 1:
+        await locationb(update, context)
+    elif location_hand == 2:
+        await edit_location(update,context)
 
 async def track_habits(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global habit_count
@@ -415,7 +434,8 @@ async def handle_habit_time(update:Update, context: ContextTypes.DEFAULT_TYPE):
     if habit_count == 4:
         user_input = update.message.text
         if user_input.lower() == "cancel":
-            habit_count = habit_name = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_count = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_name = None
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Canceled.")
         else: 
             habit_name = user_input
@@ -431,12 +451,13 @@ async def handle_habit_time(update:Update, context: ContextTypes.DEFAULT_TYPE):
                 habit_total_time = habit_hour * 3600
                 await set_habit_minutes(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
-            habit_count = habit_name = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_count = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_name = None
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Canceled.")
         else:
-            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
     
     elif habit_count == 2:
         user_input = update.message.text.strip()
@@ -455,14 +476,15 @@ async def handle_habit_time(update:Update, context: ContextTypes.DEFAULT_TYPE):
                     habit_total_time += habit_minute * 60
                     await set_habit_seconds(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
-            habit_count = habit_name = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_count = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_name = None
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Canceled.")
         else:
-            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-    
-    elif remind_count == 3: 
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+
+    elif habit_count == 3:
         user_input = update.message.text.strip()
         if user_input.isdigit():
             habit_seconds = int(user_input)
@@ -471,6 +493,10 @@ async def handle_habit_time(update:Update, context: ContextTypes.DEFAULT_TYPE):
                 if habit_seconds > 60:
                     y = habit_seconds/60
                     habit_minute += int(y)
+                    if habit_minute > 60:
+                        z = habit_minute/60
+                        habit_hour += int(z)
+                        habit_minute = habit_minute%60
                     habit_second = habit_seconds%60
                     habit_total_time += habit_second + int(y) * 60
                     await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Set Habit: {habit_name}\n\nEvery {habit_hour} hour(s), {habit_minute} minute(s) and {habit_second} second(s).")
@@ -481,9 +507,10 @@ async def handle_habit_time(update:Update, context: ContextTypes.DEFAULT_TYPE):
                     await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Set Habit: {habit_name}\nEvery {habit_hour} hour(s), {habit_minute} minute(s) and {habit_second} second(s).")
                     await handle_habit(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
-            habit_count = habit_name = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_count = habit_hour = habit_minute = habit_second = habit_total_time = 0
+            habit_name = None
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Canceled.")
 
 async def handle_rain_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -500,12 +527,12 @@ async def handle_rain_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 weather_total_time = weather_hour * 3600
                 await weather_reminder_minutes(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
             weather_remind = weather_hour = weather_minute = weather_second = weather_total_time = 0
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Reminder canceled.")
         else:
-            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
     
     elif weather_remind == 2:
         user_input = update.message.text.strip()
@@ -524,12 +551,12 @@ async def handle_rain_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     weather_total_time += weather_minute * 60
                     await weather_reminder_seconds(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")        
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")        
         elif user_input.lower() == "cancel":
             weather_remind = weather_hour = weather_minute = weather_second = weather_total_time = 0
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Reminder canceled.")
         else:
-            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
     
     elif weather_remind == 3: 
         user_input = update.message.text.strip()
@@ -540,6 +567,10 @@ async def handle_rain_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 if weather_seconds > 60:
                     y = weather_seconds/60
                     weather_minute += int(y)
+                    if weather_minute > 60:
+                        z = weather_minute/60
+                        weather_hour += int(z)
+                        weather_minute = weather_minute%60
                     weather_second = weather_seconds%60
                     weather_total_time += weather_second + int(y) * 60
                     await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Set a rain reminder in {weather_hour} hour(s), {weather_minute} minute(s) and {weather_second} second(s).")
@@ -551,13 +582,13 @@ async def handle_rain_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     await handle_rain_reminder(update, context) 
                     return
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
             weather_remind = weather_hour = weather_minute = weather_second = weather_total_time = 0
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Reminder canceled.")
         else:
-            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-            
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+
 async def handle_rain_reminder(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global weather_hour, weather_minute, weather_second, weather_total_time
     chat_id = update.effective_chat.id
@@ -617,7 +648,7 @@ async def handle_rain_reminder(update: Update, context: ContextTypes.DEFAULT_TYP
         context.job_queue.run_once(
             rain_reminder_callback,
             when=weather_total_time,
-            name = weather_id
+            name = weather_id,
             chat_id=update.effective_chat.id,
             user_id= user_id,
             data=(t_latitude, t_longitude, weather_id)
@@ -901,12 +932,12 @@ async def handle_reminder_time(update:Update, context: ContextTypes.DEFAULT_TYPE
                 reminder_total_time = remind_hour * 3600
                 await set_reminder_minutes(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
             remind_count = reminder_name = remind_hour = remind_minute = remind_second = reminder_total_time = 0
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Reminder Canceled.")
         else:
-            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
     
     elif remind_count == 2:
         user_input = update.message.text.strip()
@@ -925,14 +956,14 @@ async def handle_reminder_time(update:Update, context: ContextTypes.DEFAULT_TYPE
                     reminder_total_time += remind_minute * 60
                     await set_reminder_seconds(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
             remind_count = reminder_name = remind_hour = remind_minute = remind_second = reminder_total_time = 0
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Reminder Canceled.")
         else:
-            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-    
-    elif remind_count == 3: 
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+
+    elif remind_count == 3:
         user_input = update.message.text.strip()
         if user_input.isdigit():
             remind_seconds = int(user_input)
@@ -941,6 +972,10 @@ async def handle_reminder_time(update:Update, context: ContextTypes.DEFAULT_TYPE
                 if remind_seconds > 60:
                     y = remind_seconds/60
                     remind_minute += int(y)
+                    if remind_minute > 60:
+                        a = remind_minute/60
+                        remind_hour += int(a)
+                        remind_minute = remind_minute%60
                     remind_second = remind_seconds%60
                     reminder_total_time += remind_second + int(y) * 60
                     await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Set Reminder: {reminder_name}\n\nin {remind_hour} hour(s), {remind_minute} minute(s) and {remind_second} second(s).")
@@ -951,7 +986,7 @@ async def handle_reminder_time(update:Update, context: ContextTypes.DEFAULT_TYPE
                     await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Set Reminder: {reminder_name}\nin {remind_hour} hour(s), {remind_minute} minute(s) and {remind_second} second(s).")
                     await handle_reminder(update, context)
             else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
+                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
         elif user_input.lower() == "cancel":
             remind_count = reminder_name = remind_hour = remind_minute = remind_second = reminder_total_time = 0
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Reminder Canceled.")
@@ -1018,7 +1053,7 @@ async def handle_habit(update: Update, context: ContextTypes.DEFAULT_TYPE):
     })
     if habit_total_time > 0:
         context.job_queue.run_custom(
-            finish_reminder,
+            finish_habit,
             job_kwargs={
                 "trigger": "interval",
                 "seconds": habit_total_time,
@@ -1030,7 +1065,7 @@ async def handle_habit(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     habit_total_time = habit_hour = habit_minute = habit_second = 0
     habit_name = None
-
+    
 async def finish_reminder(context:ContextTypes.DEFAULT_TYPE):
     global reminder_name, reminder_total_time, remind_hour, remind_minute, remind_second
     chat_id = context.job.chat_id
@@ -1068,15 +1103,15 @@ async def finish_reminder(context:ContextTypes.DEFAULT_TYPE):
             break
 
 async def finish_habit(context:ContextTypes.DEFAULT_TYPE):
-    global habit_name, habit_total_time = habit_hour = habit_minute = habit_second
+    global habit_name, habit_total_time, habit_hour, habit_minute, habit_second
     chat_id = context.job.chat_id
     habit_id = context.job.name
     habit_total_time = context.job.data
-    for x in context.user_data["active_habit"] :
+    for x in context.user_data["active_habits"] :
         if x.get("id") == habit_id:
             habit_name = x.get("name")
             break
-    for x in context.user_data["reminder_timings"]:
+    for x in context.user_data["habit_timings"]:
         if x.get("id") == habit_id:
             habit_hour = x.get("hour(s)")
             habit_minute = x.get("minute(s)")
@@ -1085,24 +1120,15 @@ async def finish_habit(context:ContextTypes.DEFAULT_TYPE):
     await context.bot.send_message(
         chat_id=chat_id,
         text=(
-            f"*⏰ Reminder Name: {habit_name}*\n\n"
-            f"Time Passed: {habit_hour} hour(s), {habit_minute} minute(s) and {habit_second} second(s)."
+            f"*⏰ {habit_hour} hour(s), {habit_minute} minute(s) and {habit_second} second(s) has passed, it is time to {habit_name}!*"
         ),
         parse_mode="Markdown"
     )
-    for x in context.user_data["active_habits"] :
-        if x.get("id") == habit_id:
-            context.user_data["active_habits"].remove(x)
-            break
-    for x in context.user_data["habit_timings"]:
-        if x.get("id") == habit_id:
-            context.user_data["habit_timings"].remove(x)
-            break
-
+    
 async def manage_reminders_and_habits(update: Update, context: ContextTypes.DEFAULT_TYPE):
     secondary_reply = [
     [InlineKeyboardButton("Rain Reminders", callback_data="view_weather_reminders", style="danger"), InlineKeyboardButton("Regular Reminders", callback_data="view_reminders", style="primary")],
-    [InlineKeyboardButton("Habits", callback_data="view_habits", style="danger"), InlineKeyboardButton("Return", callback_data="start", style="primary")],
+    [InlineKeyboardButton("Habits", callback_data="view_habits", style="danger"), InlineKeyboardButton("Return", callback_data="return_to_start", style="primary")],
     ]
     reply_markup = InlineKeyboardMarkup(secondary_reply)
 
@@ -1141,12 +1167,12 @@ async def view_reminders(update:Update, context: ContextTypes.DEFAULT_TYPE):
                 f"End Time: {time_end}\n"
                 f"Duration left: {hour} Hour(s), {minute} Minute(s), {second} Second(s)\n\n"
             )
-        message2 = "Copy and send the Id of the weather reminder you want to manage."
+        message2 = "Copy and send the Id of the reminder you want to manage."
         manage_count = 1
         await query.edit_message_text(text=message+message2, parse_mode = "Markdown")
 
 async def handle_manage_reminders(update:Update, context: ContextTypes.DEFAULT_TYPE):
-    global regular_reminder_id, weather_reminder_id, habit_id
+    global regular_reminder_id, weather_reminder_id, habit_reminder_id
     if manage_count == 1:
         user_input = update.message.text.strip()
         for x in context.user_data["active_reminders"]:
@@ -1165,7 +1191,7 @@ async def handle_manage_reminders(update:Update, context: ContextTypes.DEFAULT_T
         user_input = update.message.text.strip()
         for x in context.user_data["active_habits"]:
             if user_input == x.get("id"):
-               habit_id = x.get("id")
+               habit_reminder_id = x.get("id")
                await manage_habits(update, context)
 
 async def manage_regular_reminders(update:Update, context: ContextTypes.DEFAULT_TYPE): 
@@ -1174,24 +1200,28 @@ async def manage_regular_reminders(update:Update, context: ContextTypes.DEFAULT_
     [InlineKeyboardButton("Delete Reminder", callback_data="delete_regular_reminder", style="danger"), InlineKeyboardButton("Return", callback_data="manage_reminders_and_habits", style="primary")],
     ]
     reply_markup = InlineKeyboardMarkup(tietiary_reply)
-    await context.bot.send_message(chat_id=update.effective_chat.id, text="Select a button to continue", reply_markup=reply_markup)
-    msg_id = update.callback_query.message.message_id
-    context.user_data["msg_id"] = msg_id
+    sent_msg = await context.bot.send_message(
+        chat_id=update.effective_chat.id, 
+        text="Select a button to continue", 
+        reply_markup=reply_markup
+    )
+
+    context.user_data["msg_id"] = sent_msg.message_id
     
 async def edit_regular_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global regular_reminder_id, regular_reminder_count
     if update.callback_query:
         msg_id = context.user_data.get("msg_id")
-        regular_reminder_count = 2
+        regular_reminder_count = 1
         if msg_id:
             await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
-        del context.user_data["msg_id"]
-        await context.bot.send_message(chat_id=update.effective_chat.id, text="Please state the new name of the reminder you want to change to.\n\nEnter 'cancel' to cancel.")
+            del context.user_data["msg_id"]
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="Please state the new name of the reminder you want to change to.\n\nEnter 'cancel' to cancel.")
+        return
     user_input = update.message.text.strip()
     if user_input.lower() == 'cancel':
         regular_reminder_id = regular_reminder_count = 0
         await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        regular_reminder_count = 0
     else:
         for x in context.user_data["active_reminders"]:
             if regular_reminder_id == x.get("id"):
@@ -1199,7 +1229,6 @@ async def edit_regular_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 x["name"] = user_input
                 await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder name changed from {reminder_name} to {user_input}")
                 regular_reminder_id = regular_reminder_count = 0
-                regular_reminder_count = 0
                 break
 
 async def edit_regular_duration(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1210,179 +1239,219 @@ async def edit_regular_duration(update: Update, context: ContextTypes.DEFAULT_TY
         regular_reminder_count = 2
         if msg_id:
             await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
-        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many hour(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-        time_count = 1
-        del context.user_data["msg_id"]
-    if time_count == 1:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            regular_hours = int(user_input)
-            if regular_hours >= 0:
-                regular_hour = regular_hours
-                regular_total_time = regular_hour * 3600
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many minute(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                time_count = 2
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")       
-        elif user_input.lower() == 'cancel':
-            regular_reminder_id = regular_reminder_count = time_count = regular_hour = regular_minute = regular_second = regular_total_time = time_count = 0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        
-    elif time_count == 2:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            regular_minutes = int(user_input)
-            if regular_minutes >= 0:
-                if regular_minutes > 60:
-                    x = regular_minutes/60
-                    regular_hour += int(x)
-                    regular_minute = regular_minutes%60
-                    regular_total_time += regular_minute * 60 + int(x) *3600
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                    time_count = 3
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many hour(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+            context.user_data["regular_time_count"] = 1
+            del context.user_data["msg_id"]
+        return
+    else:
+        time_count = context.user_data.get("regular_time_count")
+        if time_count == 1:
+            user_input = update.message.text.strip()
+            if user_input.isdigit():
+                regular_hours = int(user_input)
+                if regular_hours >= 0:
+                    regular_hour = regular_hours
+                    regular_total_time = regular_hour * 3600
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many minute(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                    context.user_data["regular_time_count"] = 2
+                    context.user_data["regular_hour"] = regular_hour
+                    context.user_data["regular_total_time"] = regular_total_time
                 else:
-                    regular_minute = regular_minutes
-                    regular_total_time += regular_minute * 60
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                    time_count = 3
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-        elif user_input.lower() == 'cancel':
-            regular_reminder_id = regular_reminder_count = time_count = regular_hour = regular_minute = regular_second = regular_total_time = time_count = 0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        
-    elif time_count == 3:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            regular_seconds = int(user_input)
-            if regular_seconds >= 0:
-                if regular_seconds > 60:
-                    y = regular_seconds/60
-                    regular_minute += int(y)
-                    regular_second = regular_seconds%60
-                    regular_total_time += regular_second + int(y) * 60
-                    time_now = dt.datetime.now(SGT)
-                    time_till_end = dt.timedelta(seconds=weather_edit_total_time)
-                    time_end = time_now + time_till_end
-                    for x in context.user_data["active_reminders"]:
-                        if x.get("id") == regular_reminder_id:
-                            temp_start = x.get("time_start")
-                            time_passed = int((time_now - temp_start).total_seconds())
-                            x["time_end"] = time_end
-                            current_job = context.job_queue.get_jobs_by_name(regular_reminder_id)
-                            for job in current_job:
-                                job.schedule_removal()
-                                break
-                            x["duration"] = regular_total_time + time_passed
-                            if regular_total_time > 0:
-                                context.job_queue.run_once(
-                                    rain_reminder_callback,
-                                    when=regular_total_time,
-                                    name = regular_reminder_id,
-                                    chat_id=update.effective_chat.id,
-                                    user_id= user_id,
-                                    data=(regular_reminder_id)
-                                )
-                        break
-                    for x in context.user_data["reminder_total_time"]:
-                        if x.get("id") == regular_reminder_id:
-                            x["duration"] = regular_total_time + time_passed
-                            break
-                    for x in context.user_data["reminder_timings"]:
-                        if x.get("id") == regular_reminder_id:
-                            hour = x.get("hour(s)")
-                            minute = x.get("minute(s)")
-                            second = x.get("second(s)")
-                            x["hour(s)"] = regular_hour
-                            x["minute(s)"] = regular_minute
-                            x["second(s)"] = regular_second
-                            break
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {regular_hour} hour(s), {regular_minute} minute(s), {regular_second} second(s)")
-                    time_count = regular_reminder_count = 0
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")       
+            elif user_input.lower() == 'cancel':
+                regular_reminder_id = regular_reminder_count = regular_hour = regular_minute = regular_second = regular_total_time = 0
+                context.user_data["regular_time_count"] = 0
+                context.user_data["regular_hour"] = 0
+                context.user_data["regular_total_time"] = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+            
+        elif time_count == 2:
+            user_input = update.message.text.strip()
+            regular_hour = context.user_data.get("regular_hour")
+            regular_total_time = context.user_data.get("regular_total_time")
+            if user_input.isdigit():
+                regular_minutes = int(user_input)
+                if regular_minutes >= 0:
+                    if regular_minutes > 60:
+                        x = regular_minutes/60
+                        regular_hour += int(x)
+                        regular_minute = regular_minutes%60
+                        regular_total_time += regular_minute * 60 + int(x) *3600
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                        context.user_data["regular_time_count"] = 3
+                        context.user_data["regular_hour"] = regular_hour
+                        context.user_data["regular_total_time"] = regular_total_time
+                        context.user_data["regular_minute"] = regular_minute
+                    else:
+                        regular_minute = regular_minutes
+                        regular_total_time += regular_minute * 60
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                        context.user_data["regular_time_count"] = 3
+                        context.user_data["regular_hour"] = regular_hour
+                        context.user_data["regular_total_time"] = regular_total_time
+                        context.user_data["regular_minute"] = regular_minute
                 else:
-                    regular_second = regular_seconds
-                    regular_total_time += regular_second
-                    time_now = dt.datetime.now(SGT)
-                    time_till_end = dt.timedelta(seconds=weather_edit_total_time)
-                    time_end = time_now + time_till_end
-                    for x in context.user_data["active_reminders"]:
-                        if x.get("id") == regular_reminder_id:
-                            temp_start = x.get("time_start")
-                            time_passed = int((time_now - temp_start).total_seconds())
-                            x["time_end"] = time_end
-                            current_job = context.job_queue.get_jobs_by_name(regular_reminder_id)
-                            for job in current_job:
-                                job.schedule_removal()
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+            elif user_input.lower() == 'cancel':
+                regular_reminder_id = regular_reminder_count = time_count = regular_hour = regular_minute = regular_second = regular_total_time = time_count = 0
+                context.user_data["regular_time_count"] = 0
+                context.user_data["regular_hour"] = 0
+                context.user_data["regular_total_time"] = 0
+                context.user_data["regular_minute"] = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+            
+        elif time_count == 3:
+            regular_hour = context.user_data.get("regular_hour")
+            regular_total_time = context.user_data.get("regular_total_time")
+            regular_minute = context.user_data.get("regular_minute")
+            user_input = update.message.text.strip()
+            if user_input.isdigit(): 
+                regular_seconds = int(user_input)
+                if regular_seconds >= 0:
+                    if regular_seconds > 60:
+                        y = regular_seconds/60
+                        regular_minute += int(y)
+                        if regular_minute > 60:
+                            a = regular_minute/60
+                            regular_hour += int(a)
+                            regular_minute = regular_minute%60
+                        regular_second = regular_seconds%60
+                        regular_total_time += regular_second + int(y) * 60
+                        time_now = dt.datetime.now(SGT)
+                        time_till_end = dt.timedelta(seconds=regular_total_time)
+                        time_end = time_now + time_till_end
+                        for x in context.user_data["active_reminders"]:
+                            if x.get("id") == regular_reminder_id:
+                                temp_start = x.get("time_start")
+                                time_passed = int((time_now - temp_start).total_seconds())
+                                x["time_end"] = time_end
+                                current_job = context.job_queue.get_jobs_by_name(regular_reminder_id)
+                                for job in current_job:
+                                    job.schedule_removal()
+                                    break
+                                x["duration"] = regular_total_time + time_passed
+                                if regular_total_time > 0:
+                                    context.job_queue.run_once(
+                                        finish_reminder,
+                                        when=regular_total_time,
+                                        name = regular_reminder_id,
+                                        chat_id=update.effective_chat.id,
+                                        user_id= user_id,
+                                        data=(regular_reminder_id)
+                                    )
                                 break
-                            x["duration"] = regular_total_time + time_passed
-                            if regular_total_time > 0:
-                                context.job_queue.run_once(
-                                    rain_reminder_callback,
-                                    when=regular_total_time,
-                                    name = regular_reminder_id,
-                                    chat_id=update.effective_chat.id,
-                                    user_id= user_id,
-                                    data=(regular_reminder_id)
-                                )
-                        break
-                    for x in context.user_data["reminder_total_time"]:
-                        if x.get("id") == regular_reminder_id:
-                            x["duration"] = regular_total_time + time_passed
-                            break
-                    for x in context.user_data["reminder_timings"]:
-                        if x.get("id") == regular_reminder_id:
-                            hour = x.get("hour(s)")
-                            minute = x.get("minute(s)")
-                            second = x.get("second(s)")
-                            x["hour(s)"] = regular_hour
-                            x["minute(s)"] = regular_minute
-                            x["second(s)"] = regular_second
-                            break
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {regular_hour} hour(s), {regular_minute} minute(s), {regular_second} second(s)")
-                    time_count = regular_reminder_count = 0
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-        elif user_input.lower() == 'cancel':
-            regular_reminder_id = regular_reminder_count = time_count = regular_hour = regular_minute = regular_second = regular_total_time = time_count = 0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        
+                        for x in context.user_data["reminder_total_time"]:
+                            if x.get("id") == regular_reminder_id:
+                                x["duration"] = regular_total_time + time_passed
+                                break
+                        for x in context.user_data["reminder_timings"]:
+                            if x.get("id") == regular_reminder_id:
+                                hour = x.get("hour(s)")
+                                minute = x.get("minute(s)")
+                                second = x.get("second(s)")
+                                x["hour(s)"] = regular_hour
+                                x["minute(s)"] = regular_minute
+                                x["second(s)"] = regular_second
+                                break
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {regular_hour} hour(s), {regular_minute} minute(s), {regular_second} second(s)")
+                        regular_reminder_count = 0
+                        context.user_data["regular_time_count"] = 0
+                        context.user_data["regular_hour"] = 0
+                        context.user_data["regular_total_time"] = 0
+                        context.user_data["regular_minute"] = 0
+                    else:
+                        regular_second = regular_seconds
+                        regular_total_time += regular_second
+                        time_now = dt.datetime.now(SGT)
+                        time_till_end = dt.timedelta(seconds=regular_total_time)
+                        time_end = time_now + time_till_end
+                        for x in context.user_data["active_reminders"]:
+                            if x.get("id") == regular_reminder_id:
+                                temp_start = x.get("time_start")
+                                time_passed = int((time_now - temp_start).total_seconds())
+                                x["time_end"] = time_end
+                                current_job = context.job_queue.get_jobs_by_name(regular_reminder_id)
+                                for job in current_job:
+                                    job.schedule_removal()
+                                    break
+                                x["duration"] = regular_total_time + time_passed
+                                if regular_total_time > 0:
+                                    context.job_queue.run_once(
+                                        finish_reminder,
+                                        when=regular_total_time,
+                                        name = regular_reminder_id,
+                                        chat_id=update.effective_chat.id,
+                                        user_id= user_id,
+                                        data=(regular_reminder_id)
+                                    )
+                                break
+                        for x in context.user_data["reminder_total_time"]:
+                            if x.get("id") == regular_reminder_id:
+                                x["duration"] = regular_total_time + time_passed
+                                break
+                        for x in context.user_data["reminder_timings"]:
+                            if x.get("id") == regular_reminder_id:
+                                hour = x.get("hour(s)")
+                                minute = x.get("minute(s)")
+                                second = x.get("second(s)")
+                                x["hour(s)"] = regular_hour
+                                x["minute(s)"] = regular_minute
+                                x["second(s)"] = regular_second
+                                break
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {regular_hour} hour(s), {regular_minute} minute(s), {regular_second} second(s)")
+                        context.user_data["regular_time_count"] = 0
+                        context.user_data["regular_hour"] = 0
+                        context.user_data["regular_total_time"] = 0
+                        context.user_data["regular_minute"] = 0
+                        regular_reminder_count = 0
+                else:
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+            elif user_input.lower() == 'cancel':
+                regular_reminder_id = regular_reminder_count = regular_hour = regular_minute = regular_second = regular_total_time = 0
+                context.user_data["regular_time_count"] = 0
+                context.user_data["regular_hour"] = 0
+                context.user_data["regular_total_time"] = 0
+                context.user_data["regular_minute"] = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+            
 async def delete_regular_reminder(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global regular_reminder_id, regular_reminder_count
+    for x in context.user_data["active_reminders"]:
+        if x.get("id") == regular_reminder_id:
+            name = x.get("name")
+            break
     if update.callback_query:
         msg_id = context.user_data.get("msg_id")
         regular_reminder_count = 3
         if msg_id:
             await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
-        del context.user_data["msg_id"]
-        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Enter 'confirm' to confirm the deletion of {name}.\n\nEnter 'cancel' to cancel.")
-    for x in context.user_data["active_reminders"]:
-        if x.get("id") == regular_reminder_id:
-            name = x.get("name")
-            break
-  
-    user_input = update.user.message.text
-    if user_input.lower() == 'confirm':
-        current_job = context.job_queue.get_jobs_by_name(regular_reminder_id)
-        for job in current_job:
-            job.schedule_removal()
-            break
-        for x in context.user_data["active_reminders"]:
-            if x.get("id") == regular_reminder_id:
-                context.user_data["active_reminders"].remove(x)
+            del context.user_data["msg_id"]
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Enter 'confirm' to confirm the deletion of {name}.\n\nEnter 'cancel' to cancel.")
+        return
+    else:
+        user_input = update.message.text
+        if user_input.lower() == 'confirm':
+            current_job = context.job_queue.get_jobs_by_name(regular_reminder_id)
+            for job in current_job:
+                job.schedule_removal()
                 break
-        for x in context.user_data["reminder_timings"]:
-            if x.get("id") == regular_reminder_id:
-                context.user_data["reminder_timings"].remove(x)
-                regular_reminder_id = regular_reminder_count = 0
-                break
-        for x in context.user_data["reminder_total_time"]:
-            if x.get("id") == regular_reminder_id:
-                context.user_data["reminder_total_time"].remove(x)
-                regular_reminder_id = regular_reminder_count = 0
-                break
-        regular_reminder_id = regular_reminder_count = 0
-    elif user_input.lower() =='cancel':
-        regular_reminder_id = regular_reminder_count = 0
+            for x in context.user_data["active_reminders"]:
+                if x.get("id") == regular_reminder_id:
+                    context.user_data["active_reminders"].remove(x)
+                    break
+            for x in context.user_data["reminder_timings"]:
+                if x.get("id") == regular_reminder_id:
+                    context.user_data["reminder_timings"].remove(x)
+                    break
+            for x in context.user_data["reminder_total_time"]:
+                if x.get("id") == regular_reminder_id:
+                    context.user_data["reminder_total_time"].remove(x)
+                    break
+            regular_reminder_id = regular_reminder_count = 0
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"{name} has been deleted.")
+        elif user_input.lower() =='cancel':
+            regular_reminder_id = regular_reminder_count = 0
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
                           
 async def manage_weather_reminders(update:Update, context: ContextTypes.DEFAULT_TYPE): 
     tietiary_reply = [
@@ -1390,193 +1459,287 @@ async def manage_weather_reminders(update:Update, context: ContextTypes.DEFAULT_
     [InlineKeyboardButton("Delete Reminder", callback_data="delete_weather_reminder", style="danger"), InlineKeyboardButton("Return", callback_data="manage_reminders_and_habits", style="primary")],
     ]
     reply_markup = InlineKeyboardMarkup(tietiary_reply)
-    await context.bot.send_message(chat_id=update.effective_chat.id, text="Select a button to continue", reply_markup=reply_markup)
-    msg_id = update.callback_query.message.message_id
-    context.user_data["msg_id"] = msg_id
+    sent_msg = await context.bot.send_message(
+        chat_id=update.effective_chat.id, 
+        text="Select a button to continue", 
+        reply_markup=reply_markup
+    )
+
+    context.user_data["weather_msg_id"] = sent_msg.message_id
     
 async def edit_weather_duration(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global weather_reminder_id, weather_reminder_count
     user_id = update.effective_user.id
     if update.callback_query:
-        msg_id = context.user_data.get("msg_id")
+        msg_id = context.user_data.get("weather_msg_id")
         weather_reminder_count = 2
         if msg_id:
             await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
-        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many hour(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-        time_count = 1
-        del context.user_data["msg_id"]
-    if time_count == 1:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            weather_edit_hours = int(user_input)
-            if weather_edit_hours >= 0:
-                weather_edit_hour = weather_edit_hours
-                weather_edit_total_time = weather_edit_hour * 3600
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many minute(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                time_count = 2
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")       
-        elif user_input.lower() == 'cancel':
-            weather_reminder_id = weather_reminder_count = 0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        
-    elif time_count == 2:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            weather_edit_minutes = int(user_input)
-            if weather_edit_minutes >= 0:
-                if weather_edit_minutes > 60:
-                    x = weather_edit_minutes/60
-                    weather_edit_hour += int(x)
-                    weather_edit_minute = weather_edit_minutes%60
-                    weather_edit_total_time += weather_edit_minute * 60 + int(x) *3600
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                    time_count = 3
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many hour(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+            context.user_data["weather_time_count"] = 1
+            del context.user_data["weather_msg_id"]
+        return
+    else:
+        time_count = context.user_data.get("weather_time_count")
+        if time_count == 1:
+            user_input = update.message.text.strip()
+            if user_input.isdigit():
+                weather_edit_hours = int(user_input)
+                if weather_edit_hours >= 0:
+                    weather_edit_hour = weather_edit_hours
+                    weather_edit_total_time = weather_edit_hour * 3600
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many minute(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                    context.user_data["weather_time_count"] = 2                    
+                    context.user_data["weather_edit_hour"] = weather_edit_hour
+                    context.user_data["weather_edit_total_time"] = weather_edit_total_time
                 else:
-                    weather_edit_minute = weather_edit_minutes
-                    weather_edit_total_time += weather_edit_minute * 60
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                    time_count = 3
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-        elif user_input.lower() == 'cancel':
-            weather_reminder_id = weather_reminder_count =0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        
-    elif time_count == 3:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            weather_edit_seconds = int(user_input)
-            if weather_edit_seconds >= 0:
-                if weather_edit_seconds > 60:
-                    y = weather_edit_seconds/60
-                    weather_edit_minute += int(y)
-                    weather_edit_second = weather_edit_seconds%60
-                    weather_edit_total_time += weather_edit_second + int(y) * 60
-                    time_now = dt.datetime.now(SGT)
-                    time_till_end = dt.timedelta(seconds=weather_edit_total_time)
-                    time_end = time_now + time_till_end
-                    for x in context.user_data["active_weather_reminders"]:
-                        if x.get("id") == weather_reminder_id:
-                            temp_id = x.get("id")
-                            temp_start = x.get("time_start")
-                            time_passed = int((time_now - temp_start).total_seconds())
-                            x["time_end"] = time_end
-                            current_job = context.job_queue.get_jobs_by_name(temp_id)
-                            for job in current_job:
-                                job.schedule_removal()
-                                break
-                            x["duration"] = weather_edit_total_time + time_passed
-                            temp_lat = x.get("latitude")
-                            temp_long = x.get("longitude") 
-                            if weather_edit_total_time > 0:
-                                context.job_queue.run_once(
-                                    rain_reminder_callback,
-                                    when=weather_edit_total_time,
-                                    name = weather_reminder_id,
-                                    chat_id=update.effective_chat.id,
-                                    user_id= user_id,
-                                    data=(temp_lat, temp_long, weather_reminder_id)
-                                )
-                        break
-                    for x in context.user_data["weather_timings"]:
-                        if x.get("id") == weather_reminder_id:
-                            hour = x.get("hour(s)")
-                            minute = x.get("minute(s)")
-                            second = x.get("second(s)")
-                            x["weather_total_time"] = weather_edit_total_time + time_passed
-                            x["hour(s)"] = weather_edit_hour
-                            x["minute(s)"] = weather_edit_minute
-                            x["second(s)"] = weather_edit_second
-                            break
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {regular_hour} hour(s), {regular_minute} minute(s), {regular_second} second(s)")
-                    weather_reminder_id = time_count = weather_reminder_count = 0
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")       
+            elif user_input.lower() == 'cancel':
+                weather_reminder_id = weather_reminder_count = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+            
+        elif time_count == 2:
+            user_input = update.message.text.strip()
+            weather_edit_hour = context.user_data.get("weather_edit_hour")
+            weather_edit_total_time = context.user_data.get("weather_edit_total_time")
+            if user_input.isdigit():
+                weather_edit_minutes = int(user_input)
+                if weather_edit_minutes >= 0:
+                    if weather_edit_minutes > 60:
+                        x = weather_edit_minutes/60
+                        weather_edit_hour += int(x)
+                        weather_edit_minute = weather_edit_minutes%60
+                        weather_edit_total_time += weather_edit_minute * 60 + int(x) *3600
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                        context.user_data["weather_time_count"] = 3
+                        context.user_data["weather_edit_minute"] = weather_edit_minutes
+                        context.user_data["weather_edit_hour"] = weather_edit_hour
+                        context.user_data["weather_edit_total_time"] = weather_edit_total_time
+                    else:
+                        weather_edit_minute = weather_edit_minutes
+                        weather_edit_total_time += weather_edit_minute * 60
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                        context.user_data["weather_time_count"] = 3
+                        context.user_data["weather_edit_hour"] = weather_edit_hour
+                        context.user_data["weather_edit_total_time"] = weather_edit_total_time
+                        context.user_data["weather_edit_minute"] = weather_edit_minute
                 else:
-                    weather_edit_second = weather_edit_seconds
-                    weather_edit_total_time += weather_edit_second
-                    time_now = dt.datetime.now(SGT)
-                    time_till_end = dt.timedelta(seconds=weather_edit_total_time)
-                    time_end = time_now + time_till_end
-                    for x in context.user_data["active_weather_reminders"]:
-                        if x.get("id") == weather_reminder_id:
-                            temp_id = x.get("id")
-                            temp_start = x.get("time_start")
-                            time_passed = int((time_now - temp_start).total_seconds())
-                            x["time_end"] = time_end
-                            current_job = context.job_queue.get_jobs_by_name(temp_id)
-                            for job in current_job:
-                                job.schedule_removal()
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+            elif user_input.lower() == 'cancel':
+                weather_reminder_id = weather_reminder_count =0
+                context.user_data["weather_time_count"] = 0
+                context.user_data["weather_edit_hour"] = 0
+                context.user_data["weather_edit_total_time"] = 0
+                context.user_data["weather_edit_minute"] = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+            
+        elif time_count == 3:
+            user_input = update.message.text.strip()
+            weather_edit_hour = context.user_data.get("weather_edit_hour")
+            weather_edit_total_time = context.user_data.get("weather_edit_total_time")
+            weather_edit_minute = context.user_data.get("weather_edit_minute")
+            if user_input.isdigit():
+                weather_edit_seconds = int(user_input)
+                if weather_edit_seconds >= 0:
+                    if weather_edit_seconds > 60:
+                        y = weather_edit_seconds/60
+                        weather_edit_minute += int(y)
+                        if weather_edit_minute > 60:
+                            a = weather_edit_minute/60
+                            weather_edit_hour += int(a)
+                            weather_edit_minute = weather_edit_minute%60
+                        weather_edit_second = weather_edit_seconds%60
+                        weather_edit_total_time += weather_edit_second + int(y) * 60
+                        time_now = dt.datetime.now(SGT)
+                        time_till_end = dt.timedelta(seconds=weather_edit_total_time)
+                        time_end = time_now + time_till_end
+                        for x in context.user_data["active_weather_reminders"]:
+                            if x.get("id") == weather_reminder_id:
+                                temp_id = x.get("id")
+                                temp_start = x.get("time_start")
+                                time_passed = int((time_now - temp_start).total_seconds())
+                                x["time_end"] = time_end
+                                current_job = context.job_queue.get_jobs_by_name(temp_id)
+                                for job in current_job:
+                                    job.schedule_removal()
+                                    break
+                                x["duration"] = weather_edit_total_time + time_passed 
+                                temp_lat = x.get("latitude")
+                                temp_long = x.get("longitude") 
+                                if weather_edit_total_time > 0:
+                                    context.job_queue.run_once(
+                                        rain_reminder_callback,
+                                        when=weather_edit_total_time,
+                                        name = weather_reminder_id,
+                                        chat_id=update.effective_chat.id,
+                                        user_id= user_id,
+                                        data=(temp_lat, temp_long, weather_reminder_id)
+                                    )
                                 break
-                            x["duration"] = weather_edit_total_time + time_passed
-                            temp_lat = x.get("latitude")
-                            temp_long = x.get("longitude") 
-                            if weather_edit_total_time > 0:
-                                context.job_queue.run_once(
-                                    rain_reminder_callback,
-                                    when=weather_edit_total_time,
-                                    name = weather_reminder_id,
-                                    chat_id=update.effective_chat.id,
-                                    user_id= user_id,
-                                    data=(temp_lat, temp_long, weather_reminder_id)
-                                )
-                        break
-                    for x in context.user_data["weather_timings"]:
-                        if x.get("id") == weather_reminder_id:
-                            hour = x.get("hour(s)")
-                            minute = x.get("minute(s)")
-                            second = x.get("second(s)")
-                            x["weather_total_time"] = weather_edit_total_time + time_passed
-                            x["hour(s)"] = weather_edit_hour
-                            x["minute(s)"] = weather_edit_minute
-                            x["second(s)"] = weather_edit_second
-                            break
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {weather_edit_hour} hour(s), {weather_edit_minute} minute(s), {weather_edit_second} second(s)")
-                    time_count = weather_reminder_count = 0
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-        elif user_input.lower() == 'cancel':
-            weather_reminder_id = weather_reminder_count = weather_edit_hour = weather_edit_minute = weather_edit_second = weather_edit_total_time = 0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+                        for x in context.user_data["weather_timings"]:
+                            if x.get("id") == weather_reminder_id:
+                                hour = x.get("hour(s)")
+                                minute = x.get("minute(s)")
+                                second = x.get("second(s)")
+                                x["weather_total_time"] = weather_edit_total_time + time_passed
+                                x["hour(s)"] = weather_edit_hour
+                                x["minute(s)"] = weather_edit_minute
+                                x["second(s)"] = weather_edit_second
+                                break
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {weather_edit_hour} hour(s), {weather_edit_minute} minute(s), {weather_edit_second} second(s)")
+                        weather_reminder_id = time_count = weather_reminder_count = 0
+                        context.user_data["weather_time_count"] = 0
+                        context.user_data["weather_edit_hour"] = 0
+                        context.user_data["weather_edit_total_time"] = 0
+                        context.user_data["weather_edit_minute"] = 0
+                    else:
+                        weather_edit_second = weather_edit_seconds
+                        weather_edit_total_time += weather_edit_second
+                        time_now = dt.datetime.now(SGT)
+                        time_till_end = dt.timedelta(seconds=weather_edit_total_time)
+                        time_end = time_now + time_till_end
+                        for x in context.user_data["active_weather_reminders"]:
+                            if x.get("id") == weather_reminder_id:
+                                temp_id = x.get("id")
+                                temp_start = x.get("time_start")
+                                time_passed = int((time_now - temp_start).total_seconds())
+                                x["time_end"] = time_end
+                                current_job = context.job_queue.get_jobs_by_name(temp_id)
+                                for job in current_job:
+                                    job.schedule_removal()
+                                    break
+                                x["duration"] = weather_edit_total_time + time_passed
+                                temp_lat = x.get("latitude")
+                                temp_long = x.get("longitude") 
+                                if weather_edit_total_time > 0:
+                                    context.job_queue.run_once(
+                                        rain_reminder_callback,
+                                        when=weather_edit_total_time,
+                                        name = weather_reminder_id,
+                                        chat_id=update.effective_chat.id,
+                                        user_id= user_id,
+                                        data=(temp_lat, temp_long, weather_reminder_id)
+                                    )
+                                break
+                        for x in context.user_data["weather_timings"]:
+                            if x.get("id") == weather_reminder_id:
+                                hour = x.get("hour(s)")
+                                minute = x.get("minute(s)")
+                                second = x.get("second(s)")
+                                x["weather_total_time"] = weather_edit_total_time + time_passed
+                                x["hour(s)"] = weather_edit_hour
+                                x["minute(s)"] = weather_edit_minute
+                                x["second(s)"] = weather_edit_second
+                                break
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Reminder duration changed from {hour} hour(s), {minute} minute(s), {second} second(s) to {weather_edit_hour} hour(s), {weather_edit_minute} minute(s), {weather_edit_second} second(s)")
+                        time_count = weather_reminder_count = 0
+                        context.user_data["weather_time_count"] = 0
+                        context.user_data["weather_edit_hour"] = 0
+                        context.user_data["weather_edit_total_time"] = 0
+                        context.user_data["weather_edit_minute"] = 0
+                else:
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+            elif user_input.lower() == 'cancel':
+                weather_reminder_id = weather_reminder_count = weather_edit_hour = weather_edit_minute = weather_edit_second = weather_edit_total_time = time_count = 0
+                context.user_data["weather_time_count"] = 0
+                context.user_data["weather_edit_hour"] = 0
+                context.user_data["weather_edit_total_time"] = 0
+                context.user_data["weather_edit_minute"] = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
         
 async def delete_weather_reminder(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    global regular_weather_id, regular_weather_count
-    if update.callback_query:
-        msg_id = context.user_data.get("msg_id")
-        regular_weather_count = 3
-        if msg_id:
-            await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Enter 'confirm' to confirm the deletion of {name}.\n\nEnter 'cancel' to cancel.")
-            del context.user_data["msg_id"]
+    global weather_reminder_id, weather_reminder_count
     for x in context.user_data["active_weather_reminders"]:
-        if x.get("id") == regular_weather_id:
+        if x.get("id") == weather_reminder_id:
             name = x.get("town_name")
             break
-    user_input = update.user.message.text
-    if user_input.lower() == 'confirm':
-        for x in context.user_data["active_weather_reminders"]:
-            if x.get("id") == regular_weather_id:
-                context.user_data["active_weather_reminders"].remove(x)
-                regular_weather_id = regular_weather_count = 0
+    if update.callback_query:
+        msg_id = context.user_data.get("weather_msg_id")
+        weather_reminder_count = 3
+        if msg_id:
+            await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Enter 'confirm' to confirm the deletion of rain reminder for {name}.\n\nEnter 'cancel' to cancel.")
+            del context.user_data["weather_msg_id"]
+        return
+    else:
+        user_input = update.message.text
+        if user_input.lower() == 'confirm':
+            current_job = context.job_queue.get_jobs_by_name(weather_reminder_id)
+            for job in current_job:
+                job.schedule_removal()
                 break
-        for x in context.user_data["weather_timings"]:
-            if x.get("id") == regular_weather_id:
-                context.user_data["weather_timings"].remove(x)
-                regular_weather_id = regular_weather_count = 0
-                break
-    elif user_input.lower() =='cancel':
-        regular_weather_id = regular_weather_count = 0
+            for x in context.user_data["active_weather_reminders"]:
+                if x.get("id") == weather_reminder_id:
+                    context.user_data["active_weather_reminders"].remove(x)
+                    break
+            for x in context.user_data["weather_timings"]:
+                if x.get("id") == weather_reminder_id:
+                    context.user_data["weather_timings"].remove(x)
+                    break
+            weather_reminder_id = weather_reminder_count = 0
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Rain reminder for {name} has been deleted.")
+        elif user_input.lower() =='cancel':
+            weather_reminder_id = weather_reminder_count = 0
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
 
 async def edit_location(update:Update, context: ContextTypes.DEFAULT_TYPE): 
-     global regular_weather_count
-     regular_weather_count = 3
+    global location_count, weather_reminder_count, location_hand, location_text
+    msg_id = context.user_data.get("weather_msg_id")
+    user_id = update.effective_user.id
+    if update.callback_query:
+        location_hand = 2
+        location_text = 1
+        await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
+        await context.bot.send_video(
+            chat_id=update.callback_query.message.chat_id, 
+            video = "BAACAgUAAxkBAAIKlWseWKj6PI67kr-Mc-1z_cusm-JIAAJEJQACrz7xVOeigTUQDBV9PQQ",
+            caption="📍 Please share your new location to get started.\n Tutorial can be found below.\n Input 'cancel' to cancel this process.",
+            )
+        del context.user_data["weather_msg_id"]
+        return
+    elif update.message.location:
+        user_location = update.message.location
+        latitude = user_location.latitude
+        longitude = user_location.longitude
+        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Received your new coordinates: Latitude: {t_latitude}, Longitude: {t_longitude}.")
+        time_now = dt.datetime.now(SGT)
+        for x in context.user_data["active_weather_reminders"]:
+            if x.get("id") == weather_reminder_id:
+                temp_id = x.get("id")
+                temp_start = x.get("time_start")
+                time_passed = int((time_now - temp_start).total_seconds())
+                duration = x.get("duration")
+                weathersss_total_time = duration - time_passed
+                x["latitude"] = latitude
+                x["longitude"] = longitude                
+                current_job = context.job_queue.get_jobs_by_name(temp_id)
+                for job in current_job:
+                    job.schedule_removal()
+                    break
+                if weathersss_total_time > 0:
+                    context.job_queue.run_once(
+                        rain_reminder_callback,
+                        when=weathersss_total_time,
+                        name = weather_reminder_id,
+                        chat_id=update.effective_chat.id,
+                        user_id= user_id,
+                        data=(latitude, longitude, weather_reminder_id)
+                    )
+                break
+        for x in context.user_data["weather_timings"]:
+            if x.get("id") == weather_reminder_id:
+                x["latitude"] = latitude
+                x["longitude"] = longitude
+                break
+        location_count = location_hand = location_text = weather_reminder_count = 0
 
 async def view_habits(update:Update, context: ContextTypes.DEFAULT_TYPE):
     global manage_count
     query = update.callback_query
     if "active_habits" not in context.user_data:
-        await query.edit_message_text(text="Please set a regular reminder first to begin!")
+        await query.edit_message_text(text="Please set a habit first to begin!")
     elif not context.user_data["active_habits"]:
-        await query.edit_message_text(text="Please set a regular reminder first to begin!")
+        await query.edit_message_text(text="Please set a habit first to begin!")
     else:
         message = "✅ *Active Habits:*\n\n"
         for x in context.user_data["active_habits"]:
@@ -1601,31 +1764,36 @@ async def view_habits(update:Update, context: ContextTypes.DEFAULT_TYPE):
                 f"Interval: Every {hour} Hour(s), {minute} Minute(s), {second} Second(s)\n\n"
             )
         message2 = "Copy and send the Id of the habit you want to manage."
-        manage_count = 1
+        manage_count = 3
         await query.edit_message_text(text=message+message2, parse_mode = "Markdown")
         
 async def manage_habits(update:Update, context: ContextTypes.DEFAULT_TYPE): 
     tietiary_reply = [
-    [InlineKeyboardButton("Edit Name", callback_data="edit_habit_name", style="danger"), InlineKeyboardButton("Edit Intervals", callback_data="edit_interval", style="primary")],
+    [InlineKeyboardButton("Edit Name", callback_data="edit_habit_name", style="danger"), InlineKeyboardButton("Edit Intervals", callback_data="edit_intervals", style="primary")],
     [InlineKeyboardButton("Delete Habit", callback_data="delete_habits", style="danger"), InlineKeyboardButton("Return", callback_data="manage_reminders_and_habits", style="primary")],
     ]
     reply_markup = InlineKeyboardMarkup(tietiary_reply)
-    await context.bot.send_message(chat_id=update.effective_chat.id, text="Select a button to continue", reply_markup=reply_markup)
-    msg_id = update.callback_query.message.message_id
-    context.user_data["msg_id"] = msg_id
+    sent_msg = await context.bot.send_message(
+        chat_id=update.effective_chat.id, 
+        text="Select a button to continue", 
+        reply_markup=reply_markup
+    )
+
+    context.user_data["habit_msg_id"] = sent_msg.message_id
     
 async def edit_habit_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    global habit_reminder_id, habit_edit_count
+    global habit_reminder_id, edit_habit_count
     if update.callback_query:
-        msg_id = context.user_data.get("msg_id")
-        habit_edit_count = 2
+        msg_id = context.user_data.get("habit_msg_id")
+        edit_habit_count = 1
         if msg_id:
             await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Please state the new name of the habit you want to change to.\n\nEnter 'cancel' to cancel.")
-            del context.user_data["msg_id"]
+            del context.user_data["habit_msg_id"]
+        return
     user_input = update.message.text.strip()
     if user_input.lower() == 'cancel':
-        habit_reminder_id = habit_edit_count = 0
+        habit_reminder_id = edit_habit_count = 0
         await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
     else:
         for x in context.user_data["active_habits"]:
@@ -1633,179 +1801,223 @@ async def edit_habit_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 habit_edit_name = x.get("name")
                 x["name"] = user_input
                 await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Habit name changed from {habit_edit_name} to {user_input}")
-                habit_reminder_id = habit_edit_count = 0
+                habit_reminder_id = edit_habit_count = 0
                 break
 
 async def delete_habits (update: Update, context: ContextTypes.DEFAULT_TYPE):
-    global habit_reminder_id, habit_edit_count
-    if update.callback_query:
-        msg_id = context.user_data.get("msg_id")
-        habit_edit_count = 3
-        if msg_id:
-            await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
-        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Enter 'confirm' to confirm the deletion of {name}.\n\nEnter 'cancel' to cancel.")
-        del context.user_data["msg_id"]
+    global habit_reminder_id, edit_habit_count
     for x in context.user_data["active_habits"]:
         if x.get("id") == habit_reminder_id:
-            name = x.get("town_name")
+            name = x.get("name")
             break
-    user_input = update.user.message.text
-    if user_input.lower() == 'confirm':
-        for x in context.user_data["active_habits"]:
-            if x.get("id") == habit_reminder_id:
-                context.user_data["active_habits"].remove(x)
-                habit_reminder_id = habit_edit_count = 0
+    if update.callback_query:
+        msg_id = context.user_data.get("habit_msg_id")
+        edit_habit_count = 3
+        if msg_id:
+            await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Enter 'confirm' to confirm the deletion of {name}.\n\nEnter 'cancel' to cancel.")
+            del context.user_data["habit_msg_id"]
+        return
+    else:
+        user_input = update.message.text.strip()
+        if user_input.lower() == 'confirm':
+            current_job = context.job_queue.get_jobs_by_name(habit_reminder_id)
+            for job in current_job:
+                job.schedule_removal()
                 break
-        for x in context.user_data["habit_timings"]:
-            if x.get("id") == habit_reminder_id:
-                context.user_data["habit_timings"].remove(x)
-                habit_reminder_id = habit_edit_count = 0
-                break
-    elif user_input.lower() =='cancel':
-        habit_reminder_id = habit_edit_count = 0
-
-async def edit_habit_duration(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            for x in context.user_data["active_habits"]:
+                if x.get("id") == habit_reminder_id:
+                    context.user_data["active_habits"].remove(x)
+                    habit_reminder_id = edit_habit_count = 0
+                    break
+            for x in context.user_data["habit_timings"]:
+                if x.get("id") == habit_reminder_id:
+                    context.user_data["habit_timings"].remove(x)
+                    habit_reminder_id = edit_habit_count = 0
+                    break
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"{name} has been deleted.")
+        elif user_input.lower() =='cancel':
+            habit_reminder_id = edit_habit_count = 0
+        
+async def edit_intervals(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global habit_reminder_id, edit_habit_count
     user_id = update.effective_user.id
     if update.callback_query:
-        msg_id = context.user_data.get("msg_id")
-        edit_habit_count = 2
+        msg_id = context.user_data.get("habit_msg_id")
         if msg_id:
+            edit_habit_count = 2
             await context.bot.delete_message(chat_id = update.effective_chat.id, message_id = msg_id)
-        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many hour(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-        time_count = 1
-        del context.user_data["msg_id"]
-    if time_count == 1:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            habit_edit_hours = int(user_input)
-            if habit_edit_hours >= 0:
-                habit_edit_hour = habit_edit_hours
-                habit_edit_total_time = habit_edit_hour * 3600
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many minute(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                time_count = 2
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")       
-        elif user_input.lower() == 'cancel':
-            habit_reminder_id = edit_habit_count = 0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        
-    elif time_count == 2:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            habit_edit_minutes = int(user_input)
-            if habit_edit_minutes >= 0:
-                if habit_edit_minutes > 60:
-                    x = habit_edit_minutes/60
-                    habit_edit_hour += int(x)
-                    habit_edit_minute = habit_edit_minutes%60
-                    habit_edit_total_time += habit_edit_minute * 60 + int(x) *3600
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                    time_count = 3
+            await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many hour(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+            context.user_data["habit_time_count"] = 1
+            del context.user_data["habit_msg_id"]
+        return
+    else:
+        time_count = context.user_data.get("habit_time_count")
+        if time_count == 1:
+            user_input = update.message.text.strip()
+            if user_input.isdigit():
+                habit_edit_hours = int(user_input)
+                if habit_edit_hours >= 0:
+                    habit_edit_hour = habit_edit_hours
+                    habit_edit_total_time = habit_edit_hour * 3600
+                    context.user_data["habit_time_count"] = 2                    
+                    context.user_data["habit_edit_hour"] = habit_edit_hour
+                    context.user_data["habit_edit_total_time"] = habit_edit_total_time
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many minute(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
                 else:
-                    habit_edit_minute = habit_edit_minutes
-                    habit_edit_total_time += habit_edit_minute * 60
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                    time_count = 3
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-        elif user_input.lower() == 'cancel':
-            habit_reminder_id = edit_habit_count =0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
-        
-    elif time_count == 3:
-        user_input = update.message.text.strip()
-        if user_input.isdigit():
-            habit_edit_seconds = int(user_input)
-            if habit_edit_seconds >= 0:
-                if habit_edit_seconds > 60:
-                    y = habit_edit_seconds/60
-                    habit_edit_minute += int(y)
-                    habit_edit_second = habit_edit_seconds%60
-                    habit_edit_total_time += habit_edit_second + int(y) * 60
-                    for x in context.user_data["active_habits"]:
-                        if x.get("id") == habit_reminder_id:
-                            temp_id = x.get("id")
-                            current_job = context.job_queue.get_jobs_by_name(temp_id)
-                            for job in current_job:
-                                job.schedule_removal()
-                                break
-                            x["intervals(s)"] = habit_edit_total_time
-                            if habit_total_time > 0:
-                                context.job_queue.run_custom(
-                                    finish_reminder,
-                                    job_kwargs={
-                                        "trigger": "interval",
-                                        "seconds": habit_total_time,
-                                    },
-                                    name = habit_id,
-                                    chat_id=update.effective_chat.id,
-                                    user_id=user_id,
-                                    data=habit_edit_total_time
-                                )
-                        break
-                    for x in context.user_data["habit_timings"]:
-                        if x.get("id") == habit_reminder_id:
-                            hour = x.get("hour(s)")
-                            minute = x.get("minute(s)")
-                            second = x.get("second(s)")
-                            x["interval(s)"] = habit_edit_total_time
-                            x["hour(s)"] = habit_edit_hour
-                            x["minute(s)"] = habit_edit_minute
-                            x["second(s)"] = habit_edit_second
-                            break
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Habit intervals changed from Every {hour} hour(s), {minute} minute(s), {second} second(s) to Every {habit_edit_hour} hour(s), {habit_edit_minute} minute(s), {habit_edit_second} second(s)")
-                    habit_reminder_id = time_count = edit_habit_count = 0
-                else:
-                    habit_edit_second = habit_edit_seconds
-                    habit_edit_total_time += habit_edit_second
-                    for x in context.user_data["active_habits"]:
-                        if x.get("id") == habit_reminder_id:
-                            temp_id = x.get("id")
-                            current_job = context.job_queue.get_jobs_by_name(temp_id)
-                            for job in current_job:
-                                job.schedule_removal()
-                                break
-                            x["intervals(s)"] = habit_edit_total_time
-                            if habit_total_time > 0:
-                                context.job_queue.run_custom(
-                                    finish_reminder,
-                                    job_kwargs={
-                                        "trigger": "interval",
-                                        "seconds": habit_total_time,
-                                    },
-                                    name = habit_id,
-                                    chat_id=update.effective_chat.id,
-                                    user_id=user_id,
-                                    data=habit_edit_total_time
-                                )
-                        break
-                    for x in context.user_data["habit_timings"]:
-                        if x.get("id") == habit_reminder_id:
-                            hour = x.get("hour(s)")
-                            minute = x.get("minute(s)")
-                            second = x.get("second(s)")
-                            x["interval(s)"] = habit_edit_total_time
-                            x["hour(s)"] = habit_edit_hour
-                            x["minute(s)"] = habit_edit_minute
-                            x["second(s)"] = habit_edit_second
-                            break
-                    await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Habit intervals changed from Every {hour} hour(s), {minute} minute(s), {second} second(s) to Every {habit_edit_hour} hour(s), {habit_edit_minute} minute(s), {habit_edit_second} second(s)")
-                    habit_reminder_id = time_count = edit_habit_count = 0
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater than 0.")
-        elif user_input.lower() == 'cancel':
-            habit_reminder_id = edit_habit_count = habit_edit_hour = habit_edit_minute = habit_edit_second = habit_edit_total_time = 0
-            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")       
+            elif user_input.lower() == 'cancel':
+                habit_reminder_id = edit_habit_count = 0
+                context.user_data["habit_time_count"] = 0
+                context.user_data["habit_edit_hour"] = 0
+                context.user_data["habit_edit_total_time"] = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
             
+        elif time_count == 2:
+            user_input = update.message.text.strip()
+            habit_edit_hour = context.user_data.get("habit_edit_hour")
+            habit_edit_total_time = context.user_data.get("habit_edit_total_time")
+            if user_input.isdigit():
+                habit_edit_minutes = int(user_input)
+                if habit_edit_minutes >= 0:
+                    if habit_edit_minutes > 60:
+                        x = habit_edit_minutes/60
+                        habit_edit_hour += int(x)
+                        habit_edit_minute = habit_edit_minutes%60
+                        habit_edit_total_time += habit_edit_minute * 60 + int(x) *3600
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                        context.user_data["habit_time_count"] = 2                    
+                        context.user_data["habit_edit_hour"] = habit_edit_hour
+                        context.user_data["habit_edit_total_time"] = habit_edit_total_time
+                        context.user_data["habit_edit_minute"] = habit_edit_minute
+                    else:
+                        habit_edit_minute = habit_edit_minutes
+                        habit_edit_total_time += habit_edit_minute * 60
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
+                        context.user_data["habit_time_count"] = 3
+                        context.user_data["habit_edit_hour"] = habit_edit_hour
+                        context.user_data["habit_edit_total_time"] = habit_edit_total_time
+                        context.user_data["habit_edit_minute"] = habit_edit_minute
+                else:
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+            elif user_input.lower() == 'cancel':
+                habit_reminder_id = edit_habit_count =0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+                context.user_data["habit_time_count"] = 0
+                context.user_data["habit_edit_hour"] = 0
+                context.user_data["habit_edit_total_time"] = 0
+                context.user_data["habit_edit_minute"] = 0
+        elif time_count == 3:
+            user_input = update.message.text.strip()                   
+            habit_edit_hour = context.user_data["habit_edit_hour"]
+            habit_edit_total_time = context.user_data["habit_edit_total_time"]
+            habit_edit_minute = context.user_data["habit_edit_minute"]
+            if user_input.isdigit():
+                habit_edit_seconds = int(user_input)
+                if habit_edit_seconds >= 0:
+                    if habit_edit_seconds > 60:
+                        y = habit_edit_seconds/60
+                        habit_edit_minute += int(y)
+                        if habit_edit_minute > 60:
+                            a = habit_edit_minute/60
+                            habit_edit_hour += int(a)
+                            habit_edit_minute = habit_edit_minute%60
+                        habit_edit_second = habit_edit_seconds%60
+                        habit_edit_total_time += habit_edit_second + int(y) * 60
+                        for x in context.user_data["active_habits"]:
+                            if x.get("id") == habit_reminder_id:
+                                temp_id = x.get("id")
+                                current_job = context.job_queue.get_jobs_by_name(temp_id)
+                                for job in current_job:
+                                    job.schedule_removal()
+                                    break
+                                x["interval(s)"] = habit_edit_total_time
+                                if habit_edit_total_time > 0:
+                                    context.job_queue.run_custom(
+                                        finish_habit,
+                                        job_kwargs={
+                                            "trigger": "interval",
+                                            "seconds": habit_edit_total_time,
+                                        },
+                                        name = habit_reminder_id,
+                                        chat_id=update.effective_chat.id,
+                                        user_id=user_id,
+                                        data=habit_edit_total_time
+                                    )
+                                break
+                        for x in context.user_data["habit_timings"]:
+                            if x.get("id") == habit_reminder_id:
+                                hour = x.get("hour(s)")
+                                minute = x.get("minute(s)")
+                                second = x.get("second(s)")
+                                x["interval(s)"] = habit_edit_total_time
+                                x["hour(s)"] = habit_edit_hour
+                                x["minute(s)"] = habit_edit_minute
+                                x["second(s)"] = habit_edit_second
+                                break
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Habit intervals changed from Every {hour} hour(s), {minute} minute(s), {second} second(s) to Every {habit_edit_hour} hour(s), {habit_edit_minute} minute(s), {habit_edit_second} second(s)")
+                        habit_reminder_id = 0
+                        context.user_data["habit_time_count"] = 0
+                        context.user_data["habit_edit_hour"] = 0
+                        context.user_data["habit_edit_total_time"] = 0
+                        context.user_data["habit_edit_minute"] = 0
+                    else:
+                        habit_edit_second = habit_edit_seconds
+                        habit_edit_total_time += habit_edit_second
+                        for x in context.user_data["active_habits"]:
+                            if x.get("id") == habit_reminder_id:
+                                temp_id = x.get("id")
+                                current_job = context.job_queue.get_jobs_by_name(temp_id)
+                                for job in current_job:
+                                    job.schedule_removal()
+                                    break
+                                x["interval(s)"] = habit_edit_total_time
+                                if habit_total_time > 0:
+                                    context.job_queue.run_custom(
+                                        finish_habit,
+                                        job_kwargs={
+                                            "trigger": "interval",
+                                            "seconds": habit_edit_total_time,
+                                        },
+                                        name = habit_reminder_id,
+                                        chat_id=update.effective_chat.id,
+                                        user_id=user_id,
+                                        data=habit_edit_total_time
+                                    )
+                                break
+                        for x in context.user_data["habit_timings"]:
+                            if x.get("id") == habit_reminder_id:
+                                hour = x.get("hour(s)")
+                                minute = x.get("minute(s)")
+                                second = x.get("second(s)")
+                                x["interval(s)"] = habit_edit_total_time
+                                x["hour(s)"] = habit_edit_hour
+                                x["minute(s)"] = habit_edit_minute
+                                x["second(s)"] = habit_edit_second
+                                break
+                        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Habit intervals changed from Every {hour} hour(s), {minute} minute(s), {second} second(s) to Every {habit_edit_hour} hour(s), {habit_edit_minute} minute(s), {habit_edit_second} second(s)")
+                        habit_reminder_id = time_count = edit_habit_count = 0
+                        context.user_data["habit_time_count"] = 0
+                        context.user_data["habit_edit_hour"] = 0
+                        context.user_data["habit_edit_total_time"] = 0
+                        context.user_data["habit_edit_minute"] = 0
+                else:
+                    await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+            elif user_input.lower() == 'cancel':
+                habit_reminder_id = edit_habit_count = habit_edit_hour = habit_edit_minute = habit_edit_second = habit_edit_total_time = 0
+                context.user_data["habit_time_count"] = 0
+                context.user_data["habit_edit_hour"] = 0
+                context.user_data["habit_edit_total_time"] = 0
+                context.user_data["habit_edit_minute"] = 0
+                await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Canceled.")
+
 async def done(update: Update, context: ContextTypes.DEFAULT_TYPE):
-     await context.bot.send_message(chat_id=update.effective_chat.id, text="Thank you for using the bot! If you need further assistance, feel free to reach out.")
+     await update.callback_query.edit_message_text("Thank you for using the bot! If you need further assistance, feel free to reach out.")
 
 if __name__ == '__main__':
     custom_request = HTTPXRequest(http_version="1.1")
     application = ApplicationBuilder().token(TOKEN).build()
     start_handler = CommandHandler('start', start) 
-    application.add_handler(CallbackQueryHandler(track_subscriptions, pattern="^track_subscriptions$"))
     application.add_handler(CallbackQueryHandler(set_location, pattern="^set_location$"))
     application.add_handler(CallbackQueryHandler(track_habits, pattern="^track_habits$"))
     application.add_handler(CallbackQueryHandler(set_reminders, pattern="^set_reminders$"))
@@ -1833,7 +2045,7 @@ if __name__ == '__main__':
     application.add_handler(CallbackQueryHandler(handle_habit_time, pattern="^handle_habit_time$"))
     application.add_handler(CallbackQueryHandler(finish_habit, pattern="^finish_habit$"))
     application.add_handler(CallbackQueryHandler(edit_habit_name, pattern="^edit_habit_name$"))
-    application.add_handler(CallbackQueryHandler(edit_habit_duration, pattern="^edit_habit_duration$"))
+    application.add_handler(CallbackQueryHandler(edit_intervals, pattern="^edit_intervals$"))
     application.add_handler(CallbackQueryHandler(delete_habits, pattern="^delete_habits$"))
     application.add_handler(CallbackQueryHandler(edit_regular_duration, pattern="^edit_regular_duration$"))
     application.add_handler(CallbackQueryHandler(edit_regular_name, pattern="^edit_regular_name$"))
@@ -1841,7 +2053,8 @@ if __name__ == '__main__':
     application.add_handler(CallbackQueryHandler(edit_weather_duration, pattern="^edit_weather_duration$"))
     application.add_handler(CallbackQueryHandler(delete_weather_reminder, pattern="^delete_weather_reminder$"))
     application.add_handler(CallbackQueryHandler(edit_location, pattern="^edit_location$"))
-    locationb_handler = MessageHandler(filters.LOCATION, locationb)
+    application.add_handler(CallbackQueryHandler(return_to_start, pattern="^return_to_start$"))
+    the_location_handler = MessageHandler(filters.LOCATION, location_handler)
     application.add_handler(start_handler)
-    application.add_handler(locationb_handler)
+    application.add_handler(the_location_handler)
     application.run_polling()
