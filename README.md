@@ -5,7 +5,7 @@
 Apex is a Telegram bot programmed to assist one in daily routines and act as a Weather Assistant for people living in Singapore. 
 Apex is built on python-telegram-bot (v20+) using an asynchronous design (asyncio and httpx.AsyncClient) so API calls to NEA and Nominatim will never interfere with incoming messages from other interactions. Background scheduling is handled via JobQueue, pairing run_once for one-time timers, custom interval triggers for recurring habits. Per-user active schedules, timing metadata, and message IDs are stored seperately for clean UI message deletion and data handling, done through context.user_data, ensuring each user’s schedule remains isolated and responsive.
 
-Core Features
+#### Core Features:
 
 1. Weather Assistant & Location Weather Alerts
 
@@ -25,6 +25,6 @@ Apex allows the users to manage the various timed features. It allows one to edi
 5. User Experience
 Apex ensures that input validation automatically normalizes overflow values (such as entering 90 minutes or 120 seconds into proper hours, minutes, and seconds), rejects invalid or non-numeric entries with clear guidance, and supports mid-process cancellation across every multi-step prompt. All timestamps are localized to Singapore Standard Time (UTC+8).
 
-Future Improvements
+#### Future Improvements:
 
 Possible future enhancements to be added include persistent database storage (such as SQLite or PostgreSQL) so scheduled jobs survive server restarts, implementing inline keyboard pagination for large reminder lists, including a web-based dashboard to display trends, data and introducing configurable quiet hours for recurring Habit Loops so notifications never interrupt users during sleep or important work hours. It is also planned to include features like push notifications, to ensure reminders or any form of alerts is never left behind.
