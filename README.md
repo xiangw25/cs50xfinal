@@ -23,7 +23,7 @@ To support consistent daily habits such as hydration breaks, posture checks, or 
 
 Apex allows the users to manage the various timed features. It allows one to edit the location of the Weather Alerts, edit the duration and intervals of the timed features, renaming Task Reminders, Habit Loops and deleting any active entries.
 
-6. User Experience
+5. User Experience
    
 Apex ensures that input validation automatically normalizes overflow values (such as entering 90 minutes or 120 seconds into proper hours, minutes, and seconds), rejects invalid or non-numeric entries with clear guidance, and supports mid-process cancellation across every multi-step prompt. All timestamps are localized to Singapore Standard Time (UTC+8).
 
