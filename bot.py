@@ -46,7 +46,14 @@ def calculate_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
     return earth_radius * c
 
+def reset_states():
+    global habit_count, location_count, location_text, location_hand, weather_remind, remind_count, manage_count, regular_reminder_count, edit_habit_count, weather_reminder_count
+    habit_count = location_count = location_text = location_hand = 0
+    weather_remind = remind_count = manage_count = 0
+    regular_reminder_count = edit_habit_count = weather_reminder_count = 0
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    reset_states()
     reply_keyboard = [
     [InlineKeyboardButton("Weather Assistant 🌤️", callback_data="weather_assistant", style="danger"), InlineKeyboardButton("Set Reminders ⏰", callback_data="set_reminders", style="primary")],
     [InlineKeyboardButton("Set Location 📍", callback_data="set_location", style="danger"), InlineKeyboardButton("Track Habits 📅", callback_data="track_habits", style="primary")],
@@ -57,6 +64,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     await update.message.reply_text("Select a button to get started", reply_markup=reply_markup)
 
 async def return_to_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    reset_states()
     reply_keyboard = [
     [InlineKeyboardButton("Weather Assistant 🌤️", callback_data="weather_assistant", style="danger"), InlineKeyboardButton("Set Reminders ⏰", callback_data="set_reminders", style="primary")],
     [InlineKeyboardButton("Set Location 📍", callback_data="set_location", style="danger"), InlineKeyboardButton("Track Habits 📅", callback_data="track_habits", style="primary")],
@@ -100,7 +108,7 @@ async def weather_assistant(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def two_hour_forecast(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.edit_message_text(text="Searching for Weather Data......")
-    asyncio.sleep(2)
+    await asyncio.sleep(1)
     if t_latitude == 0.0 and t_longitude == 0.0:
         await query.edit_message_text(text="Please share your location first. Tutorial can be found via the 'Set Location 📍' button!")
         return
@@ -216,7 +224,7 @@ async def live_weather_data(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
     await query.edit_message_text(text="Searching for live weather data......", reply_markup=None)
-    await asyncio.sleep(2)
+    await asyncio.sleep(1)
     if t_latitude == 0.0 and t_longitude == 0.0:
         await query.edit_message_text(
             text="Please share your location first. Tutorial can be found via the 'Set Location 📍' button!"
@@ -465,7 +473,7 @@ async def handle_habit_time(update:Update, context: ContextTypes.DEFAULT_TYPE):
             habit_minutes = int(user_input)
             if habit_minutes >= 0:
                 habit_count =0
-                if habit_minutes > 60:
+                if habit_minutes >= 60:
                     x = habit_minutes/60
                     habit_hour += int(x)
                     habit_minute = habit_minutes%60
@@ -490,10 +498,10 @@ async def handle_habit_time(update:Update, context: ContextTypes.DEFAULT_TYPE):
             habit_seconds = int(user_input)
             if habit_seconds >= 0:
                 habit_count =0
-                if habit_seconds > 60:
+                if habit_seconds >= 60:
                     y = habit_seconds/60
                     habit_minute += int(y)
-                    if habit_minute > 60:
+                    if habit_minute >= 60:
                         z = habit_minute/60
                         habit_hour += int(z)
                         habit_minute = habit_minute%60
@@ -540,7 +548,7 @@ async def handle_rain_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
             weather_minutes = int(user_input)
             if weather_minutes >= 0:
                 weather_remind =0
-                if weather_minutes > 60:
+                if weather_minutes >= 60:
                     x = weather_minutes/60
                     weather_hour += int(x)
                     weather_minute = weather_minutes%60
@@ -564,10 +572,10 @@ async def handle_rain_time(update: Update, context: ContextTypes.DEFAULT_TYPE):
             weather_seconds = int(user_input)
             if weather_seconds >= 0:
                 weather_remind =0
-                if weather_seconds > 60:
+                if weather_seconds >= 60:
                     y = weather_seconds/60
                     weather_minute += int(y)
-                    if weather_minute > 60:
+                    if weather_minute >= 60:
                         z = weather_minute/60
                         weather_hour += int(z)
                         weather_minute = weather_minute%60
@@ -732,13 +740,13 @@ async def rain_reminder_callback(context: ContextTypes.DEFAULT_TYPE):
             status_icon, status_desc = "☁️", "Cloudy / Overcast"
         elif forecast_string in ["Light Showers", "Light Rain"]:
             status_icon, status_desc = "🌦️", forecast_string
-        elif forecast_string == ["Passing Showers"]:
+        elif forecast_string in ["Passing Showers"]:
             status_icon, status_desc = "🌦️🍃", 
         elif forecast_string in ["Showers", "Moderate Rain"]:
             status_icon, status_desc = "🌧️", forecast_string
         elif forecast_string in ["Heavy Showers", "Heavy Rain"]:
             status_icon, status_desc = "📥🌧️", forecast_string
-        elif forecast_string == "Thundery Showers":
+        elif forecast_string in "Thundery Showers":
             status_icon, status_desc = "⛈️", "Thundery Showers"
         elif "Heavy Thundery Showers" in forecast_string:
             status_icon, status_desc = "⛈️🚨", forecast_string
@@ -922,17 +930,12 @@ async def handle_reminder_time(update:Update, context: ContextTypes.DEFAULT_TYPE
             reminder_name = user_input
             remind_count = 0
             await set_reminder_hours(update, context)
+    
     elif remind_count == 1:
         user_input = update.message.text.strip()
         if user_input.isdigit():
             remind_hours = int(user_input)
-            if remind_hours >= 0:
-                remind_count =0
-                remind_hour = remind_hours
-                reminder_total_time = remind_hour * 3600
-                await set_reminder_minutes(update, context)
-            else:
-                await context.bot.send_message(chat_id=update.effective_chat.id, text="Please enter a number greater or equal to 0.")
+            
         elif user_input.lower() == "cancel":
             remind_count = reminder_name = remind_hour = remind_minute = remind_second = reminder_total_time = 0
             await context.bot.send_message(chat_id=update.effective_chat.id, text="Reminder Canceled.")
@@ -945,7 +948,7 @@ async def handle_reminder_time(update:Update, context: ContextTypes.DEFAULT_TYPE
             remind_minutes = int(user_input)
             if remind_minutes >= 0:
                 remind_count =0
-                if remind_minutes > 60:
+                if remind_minutes >= 60:
                     x = remind_minutes/60
                     remind_hour += int(x)
                     remind_minute = remind_minutes%60
@@ -969,10 +972,10 @@ async def handle_reminder_time(update:Update, context: ContextTypes.DEFAULT_TYPE
             remind_seconds = int(user_input)
             if remind_seconds >= 0:
                 remind_count =0
-                if remind_seconds > 60:
+                if remind_seconds >= 60:
                     y = remind_seconds/60
                     remind_minute += int(y)
-                    if remind_minute > 60:
+                    if remind_minute >= 60:
                         a = remind_minute/60
                         remind_hour += int(a)
                         remind_minute = remind_minute%60
@@ -1272,7 +1275,7 @@ async def edit_regular_duration(update: Update, context: ContextTypes.DEFAULT_TY
             if user_input.isdigit():
                 regular_minutes = int(user_input)
                 if regular_minutes >= 0:
-                    if regular_minutes > 60:
+                    if regular_minutes >= 60:
                         x = regular_minutes/60
                         regular_hour += int(x)
                         regular_minute = regular_minutes%60
@@ -1308,10 +1311,10 @@ async def edit_regular_duration(update: Update, context: ContextTypes.DEFAULT_TY
             if user_input.isdigit(): 
                 regular_seconds = int(user_input)
                 if regular_seconds >= 0:
-                    if regular_seconds > 60:
+                    if regular_seconds >= 60:
                         y = regular_seconds/60
                         regular_minute += int(y)
-                        if regular_minute > 60:
+                        if regular_minute >= 60:
                             a = regular_minute/60
                             regular_hour += int(a)
                             regular_minute = regular_minute%60
@@ -1505,7 +1508,7 @@ async def edit_weather_duration(update: Update, context: ContextTypes.DEFAULT_TY
             if user_input.isdigit():
                 weather_edit_minutes = int(user_input)
                 if weather_edit_minutes >= 0:
-                    if weather_edit_minutes > 60:
+                    if weather_edit_minutes >= 60:
                         x = weather_edit_minutes/60
                         weather_edit_hour += int(x)
                         weather_edit_minute = weather_edit_minutes%60
@@ -1541,10 +1544,10 @@ async def edit_weather_duration(update: Update, context: ContextTypes.DEFAULT_TY
             if user_input.isdigit():
                 weather_edit_seconds = int(user_input)
                 if weather_edit_seconds >= 0:
-                    if weather_edit_seconds > 60:
+                    if weather_edit_seconds >= 60:
                         y = weather_edit_seconds/60
                         weather_edit_minute += int(y)
-                        if weather_edit_minute > 60:
+                        if weather_edit_minute >= 60:
                             a = weather_edit_minute/60
                             weather_edit_hour += int(a)
                             weather_edit_minute = weather_edit_minute%60
@@ -1701,7 +1704,7 @@ async def edit_location(update:Update, context: ContextTypes.DEFAULT_TYPE):
         user_location = update.message.location
         latitude = user_location.latitude
         longitude = user_location.longitude
-        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Received your new coordinates: Latitude: {t_latitude}, Longitude: {t_longitude}.")
+        await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Received your new coordinates: Latitude: {latitude}, Longitude: {longitude}.")
         time_now = dt.datetime.now(SGT)
         for x in context.user_data["active_weather_reminders"]:
             if x.get("id") == weather_reminder_id:
@@ -1731,7 +1734,7 @@ async def edit_location(update:Update, context: ContextTypes.DEFAULT_TYPE):
                 x["latitude"] = latitude
                 x["longitude"] = longitude
                 break
-        location_count = location_hand = location_text = weather_reminder_count = 0
+        location_count = location_hand = location_text = weather_reminder_count = weather_reminder_id = 0
 
 async def view_habits(update:Update, context: ContextTypes.DEFAULT_TYPE):
     global manage_count
@@ -1880,13 +1883,13 @@ async def edit_intervals(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if user_input.isdigit():
                 habit_edit_minutes = int(user_input)
                 if habit_edit_minutes >= 0:
-                    if habit_edit_minutes > 60:
+                    if habit_edit_minutes >= 60:
                         x = habit_edit_minutes/60
                         habit_edit_hour += int(x)
                         habit_edit_minute = habit_edit_minutes%60
                         habit_edit_total_time += habit_edit_minute * 60 + int(x) *3600
                         await context.bot.send_message(chat_id=update.effective_chat.id, text="State how many second(s) from now do you want to be notified at.\n\nEnter 'cancel' to cancel.")
-                        context.user_data["habit_time_count"] = 2                    
+                        context.user_data["habit_time_count"] = 3                   
                         context.user_data["habit_edit_hour"] = habit_edit_hour
                         context.user_data["habit_edit_total_time"] = habit_edit_total_time
                         context.user_data["habit_edit_minute"] = habit_edit_minute
@@ -1915,10 +1918,10 @@ async def edit_intervals(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if user_input.isdigit():
                 habit_edit_seconds = int(user_input)
                 if habit_edit_seconds >= 0:
-                    if habit_edit_seconds > 60:
+                    if habit_edit_seconds >= 60:
                         y = habit_edit_seconds/60
                         habit_edit_minute += int(y)
-                        if habit_edit_minute > 60:
+                        if habit_edit_minute >= 60:
                             a = habit_edit_minute/60
                             habit_edit_hour += int(a)
                             habit_edit_minute = habit_edit_minute%60
@@ -1956,7 +1959,7 @@ async def edit_intervals(update: Update, context: ContextTypes.DEFAULT_TYPE):
                                 x["second(s)"] = habit_edit_second
                                 break
                         await context.bot.send_message(chat_id=update.effective_chat.id, text=f"Habit intervals changed from Every {hour} hour(s), {minute} minute(s), {second} second(s) to Every {habit_edit_hour} hour(s), {habit_edit_minute} minute(s), {habit_edit_second} second(s)")
-                        habit_reminder_id = 0
+                        habit_reminder_id = time_count = edit_habit_count = 0
                         context.user_data["habit_time_count"] = 0
                         context.user_data["habit_edit_hour"] = 0
                         context.user_data["habit_edit_total_time"] = 0
