@@ -1,5 +1,5 @@
 # APEX
-#### Video Demo:  <URL HERE>
+#### Video Demo:  https://youtube.com/shorts/fKwlT2GAepw?si=bl6LtwuFImmmPIeD
 #### Description:
 
 Apex is a Telegram bot programmed to assist one in daily routines and act as a Weather Assistant for people living in Singapore. 
